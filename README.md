@@ -464,7 +464,7 @@ machine <code.bin> <input.txt> [--no-cache]
 | `MUX_DADDR`   | `sel_daddr` | 0: `ar`, 1: `adst`                                       |
 | `MUX_DR`      | `io_sel`    | 0: `dc_rdata` (D-cache), 1: `io_rdata` (порт ввода)      |
 
-- АЛУ комбинационное. Его выход `alu_out` идёт общей шиной в `PC`, `Register File`, `OPA`, `OPB`, `ADST`, `AR` и на запись в память (`wdata`).
+- АЛУ комбинационное. Его выход `alu_out` идёт общей шиной в `PC`, `Register File`, `OPA`, `OPB`, `ADST`, `AR` и на запись в память (`wdata`). Если `alu_op = 0xF`, операция берётся из регистра команды по линии `opcode[3:0]`.
 - Слово `i_word` из I-cache приходит в `IR` и `EXT` по одной линии. `latch_ir` записывает слово целиком, `latch_ir_desc` только поле `M1 R1` (биты 23..16).
 - MMIO Decoder по адресу отправляет обращение в IO Controller (`0x80`, `0x84`) или в D-cache и сам выставляет `io_rd`, `io_wr`, `dc_rd`, `dc_wr`, `io_sel`. Control Unit память и порты не различает.
 
@@ -492,7 +492,7 @@ machine <code.bin> <input.txt> [--no-cache]
 - Блок `COND` считает условие команды по флагам и `IR.opcode[3:0]`. `MUX_COND` выбирает условие микроперехода: `cond_true` или `cnt_zero`.
 - `Next address logic` по полям `seq`, `cond_inv` и условию выбирает следующий `mpmPC` через `MUX_mpmPC`.
 - `Stop logic` выставляет `stop`, если микрокоманда обращается к памяти, а кеш ещё не готов (`i_ready = 0` или `d_ready = 0`). `stop` блокирует все `latch_*`, `rf_wr`, `dec_cnt` и запись `mpmPC`, и микрокоманда повторяется в следующем такте.
-- Бит `halt` микрокоманды и сигнал `div_zero` от АЛУ останавливают процессор окончательно.
+- В `Stop logic` приходят ещё бит `halt` микрокоманды и сигнал `div_zero` от АЛУ. После них `stop` остаётся выставленным навсегда, и процессор останавливается.
 
 Любая команда проходит одну и ту же цепочку:
 
